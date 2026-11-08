@@ -1,3 +1,4 @@
 import board
 
-boardClass = board.Board()
+bb = board.board()
+
