@@ -10,6 +10,24 @@ class board():
     def get_square(self, square:int):
         """get square on 1-63"""
         return (self.board >> square) & 1
+    def create_board(self, board_type:str):
+        """create board from 64bit number"""
+        if board_type == "black":
+            self.board = 0x000000000000FFFF
+            return self.board
+        elif board_type == "white": 
+            self.board = 0xFFFF000000000000
+            return self.board
+    def return_board(self):
+        """print board"""
+        final_text = ""
+        for rank in range(7, -1, -1):
+            row = []
+            for file in range(8):
+                square = rank * 8 + file
+                row.append('1' if self.get_square(square) else '.')
+            final_text += ' '.join(row) + "\n"
+        return final_text
     def print_board(self):
         """print board"""
         for rank in range(7, -1, -1):
