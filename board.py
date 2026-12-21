@@ -10,14 +10,6 @@ class board():
     def get_square(self, square:int):
         """get square on 1-63"""
         return (self.board >> square) & 1
-    def create_board(self, board_type:str):
-        """create board from 64bit number"""
-        if board_type == "black":
-            self.board = 0x000000000000FFFF
-            return self.board
-        elif board_type == "white": 
-            self.board = 0xFFFF000000000000
-            return self.board
     def return_board(self):
         """print board"""
         final_text = ""

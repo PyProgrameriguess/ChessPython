@@ -1,10 +1,8 @@
 import board
 import render
 
-bb = board.board()  # Create a black board
-bb.create_board("black")  # Initialize the black board with pieces
-wb = board.board()  # Create a white board
-wb.create_board("white")  # Initialize the white board with pieces
+bb = board.board(0xFFFF000000000000)  # Create a black board
+wb = board.board(0x000000000000FFFF)  # Create a white board
 print(f"{wb} : White board\n{bb} : Black board")  # Print the boards for verification
-rr = render.Render(wb, bb)  # Initialize the Render class with the white and black boards
+rr = render.Render({"white_board": wb,"black_board": bb})  # Initialize the Render class with the white and black boards
 rr.render()  # Start the rendering loop
