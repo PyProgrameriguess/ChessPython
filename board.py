@@ -4,7 +4,7 @@ class board():
     def set_square(self, square:int):
         """set square on 1-63"""
         self.board |= (1 << square)
-    def cleat_square(self, square:int):
+    def clear_square(self, square:int):
         """clear square on 1-63"""
         self.board &= ~(1 << square)
     def get_square(self, square:int):
