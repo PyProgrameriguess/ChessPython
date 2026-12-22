@@ -4,10 +4,11 @@ import render
 boards = {
     "white": {
         "pawns": board.board(0x000000000000FF00),
-        "bishops": board.board()
+        "bishops": board.board(0x0000000000000002),
     },
     "black": {
-        "pawns": board.board(0x00FF000000000000)
+        "pawns": board.board(0x00FF000000000000),
+        "bishops": board.board(0x0200000000000000),
     }
 }
 print(f"{boards}")  # Print the boards for verification
