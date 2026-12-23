@@ -8,7 +8,20 @@ class Render:
     @staticmethod
     def get_distance(pos: tuple, center: tuple) -> float:
         return math.hypot(pos[0] - center[0], pos[1] - center[1])
+    @staticmethod
+    def load_image(path: str, size=(60, 60), manual_bg_strip = True):
+        img = pg.image.load(path).convert_alpha()
+        w, h = img.get_size()
 
+        # Projde každý pixel a zprůhlední odstíny v daném rozsahu
+        if manual_bg_strip:
+            for x in range(w):
+                for y in range(h):
+                    r, g, b, a = img.get_at((x, y))
+                    if 140 <= r <= 255 and 152 <= g <= 255 and 148 <= b <= 255:
+                        img.set_at((x, y), (r, g, b, 0))  # alpha = 0 (průhledné)
+
+        return pg.transform.smoothscale(img, size)
     @staticmethod
     def draw_board(wb_text, bb_text, centers, circles_to_draw, square_size, radius):
         # Vymažeme stará data, aby se figurky a indikátory nedublovaly
@@ -57,22 +70,37 @@ class Render:
 
         # Načtení a změna velikosti obrázků figurek (uprav cesty podle svých souborů)
         self.images = {
-            "wbp_text": pg.transform.smoothscale(pg.image.load("Chess/images/white_pawn.png").convert_alpha(), (60, 60)),
-            "wbb_text": pg.transform.smoothscale(pg.image.load("Chess/images/white_bishop.png").convert_alpha(), (60, 60)),
-            "bbp_text": pg.transform.smoothscale(pg.image.load("Chess/images/black_pawn.png").convert_alpha(), (60, 60)),
-            "bbb_text": pg.transform.smoothscale(pg.image.load("Chess/images/black_bishop.png").convert_alpha(), (60, 60)),
+            "wbp_text": self.load_image("Chess/images/white_pawn.png", manual_bg_strip=False, size=(110, 110)),
+            "wbb_text": self.load_image("Chess/images/white_bishop.png", manual_bg_strip=False),
+            "wbr_text": self.load_image("Chess/images/white_rook.png", manual_bg_strip=False, size=(110, 110)),
+            "wbq_text": self.load_image("Chess/images/white_queen.png", manual_bg_strip=False),
+            "wbkn_text": self.load_image("Chess/images/white_knight.png", manual_bg_strip=False),
+            "wbki_text": self.load_image("Chess/images/white_king.png", manual_bg_strip=False),
+            "bbp_text": self.load_image("Chess/images/black_pawn.png", size=(90, 90)),
+            "bbb_text": self.load_image("Chess/images/black_bishop.png"),
+            "bbr_text": self.load_image("Chess/images/black_rook.png", manual_bg_strip=True),
+            "bbq_text": self.load_image("Chess/images/black_queen.png", manual_bg_strip=True),
+            "bbkn_text": self.load_image("Chess/images/black_knight.png", manual_bg_strip=True),
+            "bbki_text": self.load_image("Chess/images/black_king.png", manual_bg_strip=True),
         }
-
     def render(self):
         square_size = 80  # 640 / 8 = 80 px
         radius = 25
         wb_text = {
             "wbp_text": self.white_board["pawns"].return_board().replace(" ", "").replace("\n", ""),
             "wbb_text": self.white_board["bishops"].return_board().replace(" ", "").replace("\n", ""),
+            "wbr_text": self.white_board["rooks"].return_board().replace(" ", "").replace("\n", ""),
+            "wbq_text": self.white_board["queens"].return_board().replace(" ", "").replace("\n", ""),
+            "wbkn_text": self.white_board["knights"].return_board().replace(" ", "").replace("\n", ""),
+            "wbki_text": self.white_board["king"].return_board().replace(" ", "").replace("\n", ""),
         }
         bb_text = {
             "bbb_text": self.black_board["bishops"].return_board().replace(" ", "").replace("\n", ""),
             "bbp_text": self.black_board["pawns"].return_board().replace(" ", "").replace("\n", ""),
+            "bbr_text": self.black_board["rooks"].return_board().replace(" ", "").replace("\n", ""),
+            "bbq_text": self.black_board["queens"].return_board().replace(" ", "").replace("\n", ""),
+            "bbkn_text": self.black_board["knights"].return_board().replace(" ", "").replace("\n", ""),
+            "bbki_text": self.black_board["king"].return_board().replace(" ", "").replace("\n", ""),
         }
 
         selected_squares = ()
@@ -106,7 +134,7 @@ class Render:
                     selected_squares = ()
 
                     for center in centers:
-                        if self.get_distance(pos, center) <= radius:
+                        if self.get_distance(pos, center) <= radius+30:
                             # Zjistíme, zda hráč klikl na šedý indikátor nebo na figurku (bez screen.get_at!)
                             is_indicator = any(ind["Position"] == center for ind in prev_indicators)
                             if is_indicator:
@@ -114,13 +142,34 @@ class Render:
                             else:
                                 piece = next((p for p in circles_to_draw.values() if p["Position"] == center), None)
                                 own_color = piece["Color"] if piece else None
-
+                            
                             if own_color is None:
                                 break
 
+                            piece_type = "pawn"
+                            board = self.white_board if is_whites_turn else self.black_board
+                            # Pokud klikáme na indikátor, typ bereme podle dříve vybrané figurky
+                            check_pos = prev_selected if is_indicator else center
+                            check_idx = pos_index.get(check_pos)
+
+                            if check_idx is not None:
+                                if board["pawns"].get_square(check_idx) == 1:
+                                    piece_type = "pawn"
+                                elif board["bishops"].get_square(check_idx) == 1:
+                                    piece_type = "bishop"
+                                elif board["rooks"].get_square(check_idx) == 1:
+                                    piece_type = "rook"
+                                elif board["queens"].get_square(check_idx) == 1:
+                                    piece_type = "queen"
+                                elif board["knights"].get_square(check_idx) == 1:
+                                    piece_type = "knight"
+                                elif board["king"].get_square(check_idx) == 1:
+                                    piece_type = "king"
+                                    
+                            print(piece_type)
                             result = self.MainLogic.movement(
                                 screen=self.screen,
-                                piece_type="pawn",
+                                piece_type=piece_type,
                                 center=center,
                                 own_color=own_color,
                                 is_white=is_whites_turn,
@@ -137,9 +186,20 @@ class Render:
 
                             if result is not None:
                                 # Proběhl tah — aktualizujeme texty desek, přepneme hráče a překreslíme
-                                bbp_text, wbp_text, move_done = result
+                                bbp_text, bbb_text, wbp_text, wbb_text, wbr_text, wbq_text, wbki_text, wbkn_text, bbr_text, bbq_text, bbkn_text, bbki_text, move_done  = result
                                 bb_text["bbp_text"] = bbp_text
                                 wb_text["wbp_text"] = wbp_text
+                                wb_text["wbb_text"] = wbb_text
+                                bb_text["bbb_text"] = bbb_text
+                                wb_text["wbr_text"] = wbr_text
+                                bb_text["bbr_text"] = bbr_text
+                                wb_text["wbq_text"] = wbq_text
+                                bb_text["bbq_text"] = bbq_text
+                                wb_text["wbki_text"] = wbki_text
+                                bb_text["bbki_text"] = bbki_text
+                                wb_text["wbkn_text"] = wbkn_text
+                                bb_text["bbkn_text"] = bbkn_text
+
                                 if move_done:
                                     is_whites_turn = not is_whites_turn
                                 self.draw_board(wb_text, bb_text, centers, circles_to_draw, square_size, radius)
