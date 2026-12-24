@@ -8,8 +8,9 @@ class Render:
     @staticmethod
     def get_distance(pos: tuple, center: tuple) -> float:
         return math.hypot(pos[0] - center[0], pos[1] - center[1])
+
     @staticmethod
-    def load_image(path: str, size=(60, 60), manual_bg_strip = True):
+    def load_image(path: str, size=(60, 60), manual_bg_strip=True):
         img = pg.image.load(path).convert_alpha()
         w, h = img.get_size()
 
@@ -22,6 +23,7 @@ class Render:
                         img.set_at((x, y), (r, g, b, 0))  # alpha = 0 (průhledné)
 
         return pg.transform.smoothscale(img, size)
+
     @staticmethod
     def draw_board(wb_text, bb_text, centers, circles_to_draw, square_size, radius):
         # Vymažeme stará data, aby se figurky a indikátory nedublovaly
@@ -68,7 +70,10 @@ class Render:
         self.clock = pg.time.Clock()
         self.MainLogic = logic.MainLogic()
 
-        # Načtení a změna velikosti obrázků figurek (uprav cesty podle svých souborů)
+        # Font vytvoříme jen jednou při startu
+        self.font = pg.font.SysFont("Arial", 48, bold=True)
+
+        # Načtení a změna velikosti obrázků figurek
         self.images = {
             "wbp_text": self.load_image("Chess/images/white_pawn.png", manual_bg_strip=False, size=(110, 110)),
             "wbb_text": self.load_image("Chess/images/white_bishop.png", manual_bg_strip=False),
@@ -83,6 +88,12 @@ class Render:
             "bbkn_text": self.load_image("Chess/images/black_knight.png", manual_bg_strip=True),
             "bbki_text": self.load_image("Chess/images/black_king.png", manual_bg_strip=True),
         }
+
+    def draw_text(self, text: str):
+        text_surface = self.font.render(text, True, (255, 0, 0), (255, 255, 255))
+        text_rect = text_surface.get_rect(center=(320, 320))
+        self.screen.blit(text_surface, text_rect)
+
     def render(self):
         square_size = 80  # 640 / 8 = 80 px
         radius = 25
@@ -128,27 +139,25 @@ class Render:
 
                 if event.type == pg.MOUSEBUTTONDOWN:
                     pos = pg.mouse.get_pos()
-                    prev_selected = selected_squares  # Uložíme si předchozí výběr před smazáním
-                    prev_indicators = move_indicators.copy()  # Záloha indikátorů před smazáním
+                    prev_selected = selected_squares
+                    prev_indicators = move_indicators.copy()
                     move_indicators.clear()
                     selected_squares = ()
 
                     for center in centers:
-                        if self.get_distance(pos, center) <= radius+30:
-                            # Zjistíme, zda hráč klikl na šedý indikátor nebo na figurku (bez screen.get_at!)
+                        if self.get_distance(pos, center) <= square_size // 2:
                             is_indicator = any(ind["Position"] == center for ind in prev_indicators)
                             if is_indicator:
                                 own_color = (165, 165, 165)
                             else:
                                 piece = next((p for p in circles_to_draw.values() if p["Position"] == center), None)
                                 own_color = piece["Color"] if piece else None
-                            
+
                             if own_color is None:
                                 break
 
                             piece_type = "pawn"
                             board = self.white_board if is_whites_turn else self.black_board
-                            # Pokud klikáme na indikátor, typ bereme podle dříve vybrané figurky
                             check_pos = prev_selected if is_indicator else center
                             check_idx = pos_index.get(check_pos)
 
@@ -165,7 +174,7 @@ class Render:
                                     piece_type = "knight"
                                 elif board["king"].get_square(check_idx) == 1:
                                     piece_type = "king"
-                                    
+
                             print(piece_type)
                             result = self.MainLogic.movement(
                                 screen=self.screen,
@@ -185,8 +194,12 @@ class Render:
                             )
 
                             if result is not None:
-                                # Proběhl tah — aktualizujeme texty desek, přepneme hráče a překreslíme
-                                bbp_text, bbb_text, wbp_text, wbb_text, wbr_text, wbq_text, wbki_text, wbkn_text, bbr_text, bbq_text, bbkn_text, bbki_text, move_done  = result
+                                (
+                                    bbp_text, bbb_text, wbp_text, wbb_text,
+                                    wbr_text, wbq_text, wbki_text, wbkn_text,
+                                    bbr_text, bbq_text, bbkn_text, bbki_text,
+                                    move_done,
+                                ) = result
                                 bb_text["bbp_text"] = bbp_text
                                 wb_text["wbp_text"] = wbp_text
                                 wb_text["wbb_text"] = wbb_text
@@ -204,7 +217,6 @@ class Render:
                                     is_whites_turn = not is_whites_turn
                                 self.draw_board(wb_text, bb_text, centers, circles_to_draw, square_size, radius)
                             else:
-                                # Vybrali jsme svou figurku pro zobrazení tahů
                                 if (own_color == (255, 255, 255) and is_whites_turn) or (
                                     own_color == (0, 0, 0) and not is_whites_turn
                                 ):
@@ -240,6 +252,10 @@ class Render:
             # 3. Vykreslení indikátorů tahů
             for ind in move_indicators:
                 pg.draw.circle(self.screen, ind["Color"], ind["Position"], ind["Radius"])
+            boards = {"white": self.white_board, "black": self.black_board}   
+            # 4. Vykreslení textu až úplně navrch
+            if self.MainLogic.is_checkMate(is_whites_turn, boards, pos_index, square_size):
+                self.draw_text(f"ŠACH MAT: {"White" if is_whites_turn else "Black"}")
 
             pg.display.flip()
             self.clock.tick(60)

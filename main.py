@@ -1,5 +1,6 @@
 import board
 import render
+import logging
 """
 Desítkově, Binárně (4 bity)
 1, 0001
